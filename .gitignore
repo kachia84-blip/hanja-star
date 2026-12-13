@@ -2,3 +2,4 @@
 *.token
 .env
 Thumbs.db
+*.idsig
