@@ -211,7 +211,7 @@ function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&S.done===today,day
   const ib=$('#inst');if(ib)ib.onclick=()=>{if(instEv){instEv.prompt();instEv.userChoice.then(()=>{instEv=null;render();});}
     else openM('<h2>📲 앱으로 설치</h2><div class="sub">크롬 오른쪽 위 ⋮ 메뉴 → "앱 설치"(또는 "홈 화면에 추가" → "설치")를 눌러 주세요. 설치하면 홈 화면에 앱으로 생겨요.</div><button class="btn" onclick="closeM()">확인</button>');};}
 /* 앱 설치(WebAPK) */
-let instEv=null;const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let instEv=null;const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/HanjaStarApp/.test(navigator.userAgent); /* HanjaStarApp: 안드로이드 APK(WebView) */
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;});
 addEventListener('appinstalled',()=>{instEv=null;if(S.ui.tab==='home'&&!S.ui.mode)render();});
 
@@ -433,4 +433,8 @@ function vParent(){
 setInterval(()=>{if(document.visibilityState==='visible'&&S.ui.mode){L().sec+=5;save();}},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* 새 버전 바로 적용: 새 sw가 자리 잡으면 문제 푸는 중이 아닐 때 새로 고침, 앱으로 돌아올 때마다 새 버전 확인 */
+if('serviceWorker'in navigator&&location.protocol!=='file:'){const had=!!navigator.serviceWorker.controller;let upd=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(!S.ui.mode)location.reload();else upd=true;});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(upd&&!S.ui.mode)return location.reload();navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});});}
 render();
