@@ -21,7 +21,7 @@ const TNAME={hun:'훈음',rev:'한자 찾기',rd:'독음',wd:'한자어',ant:'�
 const QUIZ=[['rd',4],['hun',3],['wd',2],['rev',2],['ant',1],['idm',1],['syn',1],['mean',1]];
 const MINI=[['rd',11],['hun',7],['wr',3],['wd',4],['ant',1],['idm',1],['syn',1],['hom',1],['mean',1]];
 const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',2],['hom',2],['mean',2],['ord',3]];
-const BONUS_W=[70,25,5];const BONUS=[10,20,30]; /* 보너스 시간 고정(분) */
+const BONUS_W=[70,25,5];const BONUS=[10,20,30],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
 const MOCK_MIN=50,PASS=63;
 
 /* ---------- 저장 ---------- */
@@ -45,7 +45,7 @@ const hunAll=c=>CH[c].h.map(x=>x[0]+' '+x[1]).join(' · ');
 const gname=g=>g.replace('II','급Ⅱ').replace(/^(\d)$/,'$1급');
 
 /* ---------- 점수 ---------- */
-function addPts(n){const k=dkey();if(S.pday!==k){S.pday=k;S.ptoday=0;}const g=Math.max(0,Math.min(n,S.set.cap-S.ptoday));S.ptoday+=g;S.pts+=g;return g;}
+function addPts(n){const k=dkey();if(S.pday!==k){S.pday=k;S.ptoday=0;}const g=Math.max(0,Math.min(n,CAP-S.ptoday));S.ptoday+=g;S.pts+=g;return g;}
 
 /* ---------- 망각곡선(간격 반복) ---------- */
 function schedule(lv,now){if(lv<=1)return now+10*MIN;if(lv>=8)return dayStart(now,60);return dayStart(now,IV[lv]);}
@@ -381,7 +381,7 @@ function vReward(){const b=BONUS;
   APP.innerHTML=`<div class="top"><div class="who">보물 뽑기<small>⭐ 100점 = 폰 보너스 시간 뽑기 1번</small></div><div class="seal">⭐<br>${S.pts}</div></div>
   <div class="bar"><i style="width:${Math.min(100,S.pts)}%"></i></div>
   <button class="btn red" id="draw" ${S.pts<100?'disabled':''}>${S.pts<100?'100점을 모아요 ('+(100-S.pts)+'점 남음)':'🎁 보너스 시간 뽑기'}</button>
-  <div class="small">${b.map((m,i)=>m+'분 '+BONUS_W[i]+'%').join(' · ')} · 하루 최대 ${S.set.cap}점</div>
+  <div class="small">${b.map((m,i)=>m+'분 '+BONUS_W[i]+'%').join(' · ')} · 하루 최대 ${CAP}점</div>
   <div class="box small">점수 얻는 법 — 복습 정답 +2 · 새 글자 +5 · 시험 훈련 정답 +3 · 쓰기 성공 +3 · 하루 탐험 완주 +30</div>
   <div class="sec">받은 쿠폰</div><table>${S.coupons.map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-i="${i}">쓰기</button>`}</td></tr>`).join('')||'<tr><td>아직 없어요</td></tr>'}</table>`;
   $('#draw').onclick=()=>{if(S.pts<100)return;openM('<h2>100점을 써서 뽑을까요?</h2><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="dd">뽑기!</button></div>');$('#dd').onclick=doDraw;};
@@ -407,7 +407,6 @@ function vParent(){
   <div class="small">${weak.map(c=>c+' '+hun(c)+'(틀림 '+S.cards[c].w+')').join(' · ')}</div>
   <div class="sec">설정</div>
   <div class="kv"><span>이름</span><input id="sname" value="${esc(S.name)}" style="width:140px"></div>
-  <div class="kv"><span>하루 최대 점수</span><input id="scap" type="number" value="${st.cap}" style="width:140px"></div>
   <div class="kv"><span>하루 새 글자(7일째부터)</span><select id="snew">${[6,8,11,14].map(n=>`<option${n===st.newPer?' selected':''}>${n}</option>`).join('')}</select></div>
   <button class="btn" id="ssave">설정 저장</button>
   <div class="sec">쿠폰</div><table>${S.coupons.slice(0,8).map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-u="${i}">사용 처리</button>`}</td></tr>`).join('')||'<tr><td>없음</td></tr>'}</table>
@@ -417,7 +416,7 @@ function vParent(){
   <button class="btn ghost" id="reset" style="color:var(--red);border-color:var(--red)">기록 모두 초기화</button>
   <div class="small center">획순 그림: Hanzi Writer(MIT) · 글꼴: Pretendard, Noto Serif KR(OFL) · 아이콘: Tossface</div>`;
   $('#ssave').onclick=()=>{
-    S.name=$('#sname').value.trim().slice(0,12)||'탐험대원';st.cap=Math.max(30,parseInt($('#scap').value,10)||300);st.newPer=+$('#snew').value;save();render();toast('저장했어요');};
+    S.name=$('#sname').value.trim().slice(0,12)||'탐험대원';st.newPer=+$('#snew').value;save();render();toast('저장했어요');};
   $('#reset').onclick=()=>{openM(`<h2>⚠️ 기록을 모두 지울까요?</h2><div class="sub">배운 글자·점수·쿠폰·시험 기록이 전부 사라지고 되돌릴 수 없어요. 필요하면 먼저 백업 코드를 만들어 두세요.<br>지우려면 아래 칸에 <b>초기화</b>라고 써 주세요.</div><input id="rsq" style="width:100%;text-align:center" placeholder="초기화"><div class="row"><button class="btn ghost" onclick="closeM()">취소</button><button class="btn red" id="rgo">지우기</button></div>`);
     $('#rgo').onclick=()=>{const q=$('#rsq');if(q.value.trim()!=='초기화'){q.value='';q.placeholder='"초기화"라고 정확히 써 주세요';q.style.borderColor='var(--red)';return;}localStorage.removeItem(KEY);S=load();closeM();render();toast('처음 상태로 돌아갔어요');};};
   document.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{S.coupons[+x.dataset.u].used=true;save();render();});
