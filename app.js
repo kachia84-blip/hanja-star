@@ -146,8 +146,8 @@ const loader=(c,ok,err)=>{getS(c).then(ok).catch(err);};
 function mkW(el,c,o){return HanziWriter.create(el,c,Object.assign({width:234,height:234,padding:16,strokeColor:'#2b2420',outlineColor:'#d9cfbf',highlightColor:'#c8392b',
   drawingColor:'#2b2420',drawingWidth:24,showCharacter:false,showOutline:true,strokeAnimationSpeed:1,delayBetweenStrokes:300,charDataLoader:loader},o||{}));}
 let animRun=0;
-function playStrokes(w,c,cnt){const run=++animRun,n=CH[c].n;let i=0;
-  const step=()=>{if(run!==animRun)return;if(i>=n){if(cnt)cnt.textContent='획순 '+n+'획 끝!';return;}
+function playStrokes(w,c,cnt,done){const run=++animRun,n=CH[c].n;let i=0;
+  const step=()=>{if(run!==animRun)return;if(i>=n){if(cnt)cnt.textContent='획순 '+n+'획 끝!';if(done)done();return;}
     if(cnt)cnt.textContent='획순 '+(i+1)+' / '+n;w.animateStroke(i,{onComplete:()=>{i++;setTimeout(step,350);}});};
   Promise.resolve(w.hideCharacter({duration:0})).then(()=>setTimeout(step,450));}
 function strokeSvg(el,c,hi){getS(c).then(d=>{el.innerHTML='<svg viewBox="0 0 1024 1024" width="190" height="190"><g transform="translate(0,900) scale(1,-1)">'+
@@ -266,7 +266,7 @@ function vNew(ses,st){const c=st.list[st.i];if(!c){st.done=true;ses.cur++;save()
     sayC(c);$('#say').onclick=()=>sayC(c);}
   else if(st.sub===1){APP.innerHTML=head+`<div class="grid"><div class="w" id="wg"></div></div><div class="hun" id="cnt" style="font-size:20px">획순</div><div class="sub">${hunAll(c)} — 회색 글자 위에 한 획씩 써져요</div>
     <div class="row"><button class="btn ghost" id="again">↻ 다시 보기</button><button class="btn" id="nx">${o.w?'따라 쓰기 ▶':'낱말 보기 ▶'}</button></div>`;
-    const w=mkW($('#wg'),c);playStrokes(w,c,$('#cnt'));$('#again').onclick=()=>playStrokes(w,c,$('#cnt'));}
+    const w=mkW($('#wg'),c),lock=()=>{$('#nx').disabled=true;playStrokes(w,c,$('#cnt'),()=>{$('#nx').disabled=false;});};lock();$('#again').onclick=lock;}
   else if(st.sub===2){APP.innerHTML=head+`<div class="grid"><div class="w" id="wg"></div></div><div class="hun" style="font-size:20px" id="msg">회색 글자를 따라 순서대로 써 보세요</div><div class="sub">${hunAll(c)} · ${o.n}획</div>
     <div class="row"><button class="btn ghost" id="again">↻ 처음부터</button><button class="btn" id="nx">낱말 보기 ▶</button></div>`;
     const w=mkW($('#wg'),c);const run=()=>w.quiz({showHintAfterMisses:2,leniency:1.3,onComplete:s=>{beep(true);$('#msg').textContent=s.totalMistakes?'잘했어요! 한 번 더 써 볼까요?':'완벽해요! 👍';}});
@@ -326,7 +326,7 @@ function vQ(q,head,o){qT0=Date.now();const tok=++qTok;let done=false;const P=pro
     $('#fb').className='fb '+(ok?'ok':'no');$('#fb').textContent=ok?'정답! '+(p?'+'+p+'점':''):'정답은 「'+q.a+'」';if(!ok&&/[\u3400-\u9fff]/.test(q.a))$('#fb').innerHTML='정답은 「<span class="hz">'+esc(q.a)+'</span>」';
     $('#ex').innerHTML=expl(q);if(!ok)sayC(q.c);
     $('#nxw').innerHTML=`<button class="btn" id="nx">다음 ▶</button>`;$('#nx').onclick=()=>{qTok++;o.next();};
-    if(q.t==='wr'&&!ok){const el=$('#wg');el.innerHTML='';const w=mkW(el,q.c);playStrokes(w,q.c,null);}
+    if(q.t==='wr'&&!ok){const el=$('#wg');el.innerHTML='';const w=mkW(el,q.c);$('#nx').disabled=true;playStrokes(w,q.c,null,()=>{const b=$('#nx');if(b)b.disabled=false;});}
     if(ok)setTimeout(()=>{if(tok===qTok)o.next();},q.t==='wr'?1400:1000);};
   if(q.t==='wr'){const n=CH[q.c].n;const w=mkW($('#wg'),q.c,{showOutline:false});
     const run=()=>w.quiz({showHintAfterMisses:o.mock?false:3,leniency:1.25,onComplete:s=>fin(s.totalMistakes<=n/2)});run();
