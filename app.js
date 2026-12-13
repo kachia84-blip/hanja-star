@@ -21,7 +21,7 @@ const TNAME={hun:'훈음',rev:'한자 찾기',rd:'독음',wd:'한자어',ant:'�
 const QUIZ=[['rd',4],['hun',3],['wd',2],['rev',2],['ant',1],['idm',1],['syn',1],['mean',1]];
 const MINI=[['rd',11],['hun',7],['wr',3],['wd',4],['ant',1],['idm',1],['syn',1],['hom',1],['mean',1]];
 const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',2],['hom',2],['mean',2],['ord',3]];
-const BONUS_W=[70,25,5];const BONUS=[10,20,30],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
+const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
 const MOCK_MIN=50,PASS=63;
 
 /* ---------- 저장 ---------- */
