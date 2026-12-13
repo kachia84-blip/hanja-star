@@ -389,11 +389,10 @@ function predict(){const p=c=>{const k=S.cards[c];return!k?.05:[0,.3,.5,.65,.8,.
 
 /* ---------- 뽑기 ---------- */
 function pickBonus(b){let x=Math.random()*100;for(let i=0;i<b.length;i++){x-=BONUS_W[i]||0;if(x<0)return b[i];}return b[0];}
-function vReward(){const op=bonusOpts(),left=bLeft(),can=S.pts>=100&&left>=5;
+function vReward(){const left=bLeft(),can=S.pts>=100&&left>=5;
   APP.innerHTML=`<div class="top"><div class="who">보물 뽑기<small>⭐ 100점 = 폰 보너스 시간 뽑기 1번</small></div><div class="seal">⭐<br>${S.pts}</div></div>
   <div class="bar"><i style="width:${Math.min(100,S.pts)}%"></i></div>
-  <button class="btn red" id="draw" ${can?'':'disabled'}>${left<5?'오늘 보너스 '+DMAX+'분을 다 받았어요 · 내일 또 뽑아요':S.pts<100?'100점을 모아요 ('+(100-S.pts)+'점 남음)':'🎁 보너스 시간 뽑기'}</button>
-  <div class="small">공부한 시간의 절반쯤이 나와요. 지금 뽑으면 ${op.map(([m,w])=>m+'분 '+Math.round(w*100)+'%').join(' · ')} · 하루 보너스 최대 ${DMAX}분(남은 ${left}분) · 점수 하루 최대 ${CAP}점</div>
+  <button class="btn red" id="draw" ${can?'':'disabled'}>${left<5?'오늘 뽑기는 끝났어요 · 내일 또 뽑아요':S.pts<100?'100점을 모아요 ('+(100-S.pts)+'점 남음)':'🎁 보너스 시간 뽑기'}</button>
   <div class="box small">점수 얻는 법 — 복습 정답 +2 · 새 글자 +5 · 시험 훈련 정답 +3 · 쓰기 성공 +3 · 하루 탐험 완주 +30</div>
   <div class="sec">받은 쿠폰</div><table>${S.coupons.map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-i="${i}">쓰기</button>`}</td></tr>`).join('')||'<tr><td>아직 없어요</td></tr>'}</table>`;
   $('#draw').onclick=()=>{if(!can)return;openM('<h2>100점을 써서 뽑을까요?</h2><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="dd">뽑기!</button></div>');$('#dd').onclick=doDraw;};
