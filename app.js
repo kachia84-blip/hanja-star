@@ -377,15 +377,15 @@ function vReward(){const b=S.set.bonus;
   <button class="btn red" id="draw" ${S.pts<100?'disabled':''}>${S.pts<100?'100점을 모아요 ('+(100-S.pts)+'점 남음)':'🎁 보너스 시간 뽑기'}</button>
   <div class="small">${b.map((m,i)=>m+'분 '+BONUS_W[i]+'%').join(' · ')} · 하루 최대 ${S.set.cap}점</div>
   <div class="box small">점수 얻는 법 — 복습 정답 +2 · 새 글자 +5 · 시험 훈련 정답 +3 · 쓰기 성공 +3 · 하루 탐험 완주 +30</div>
-  <div class="sec">받은 쿠폰</div><table>${S.coupons.map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-i="${i}">부모 확인</button>`}</td></tr>`).join('')||'<tr><td>아직 없어요</td></tr>'}</table>`;
+  <div class="sec">받은 쿠폰</div><table>${S.coupons.map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-i="${i}">쓰기</button>`}</td></tr>`).join('')||'<tr><td>아직 없어요</td></tr>'}</table>`;
   $('#draw').onclick=()=>{if(S.pts<100)return;openM('<h2>100점을 써서 뽑을까요?</h2><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="dd">뽑기!</button></div>');$('#dd').onclick=doDraw;};
-  document.querySelectorAll('table [data-i]').forEach(x=>x.onclick=()=>askPin(()=>{S.coupons[+x.dataset.i].used=true;save();render();}));}
+  document.querySelectorAll('table [data-i]').forEach(x=>x.onclick=()=>{const c=S.coupons[+x.dataset.i];openM(`<h2>⏰ ${c.m}분 쿠폰을 쓸까요?</h2><div class="sub">쓰고 나서 엄마·아빠에게 문자로 알려 주세요.</div><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="cu">쓰기</button></div>`);$('#cu').onclick=()=>{c.used=true;save();closeM();render();};});}
 function doDraw(){if(S.pts<100)return closeM();S.pts-=100;const m=pickBonus(S.set.bonus);const d=new Date();
   S.coupons.unshift({m,d:dkey().slice(5)+' '+d.toTimeString().slice(0,5),used:false});S.coupons=S.coupons.slice(0,30);save();render();
   openM('<div class="sub">폰 보너스 시간</div><div class="big pop">'+m+'분</div><div class="sub">엄마·아빠에게 이 화면을 보여주세요!</div><button class="btn" onclick="closeM()">확인</button>');beep(true);}
 
 /* ---------- 부모 ---------- */
-function vParent(){if(!pinOk){APP.innerHTML=`<div class="top"><div class="who">부모 화면<small>비밀번호가 필요해요</small></div><div class="seal">🔑</div></div><button class="btn" id="pp">비밀번호 넣기</button>`;$('#pp').onclick=()=>askPin(render);return;}
+function vParent(){
   const days=[];for(let i=6;i>=0;i--){const k=dayKey(Date.now()-i*DAY),g=S.log[k]||{sec:0,r:0,w:0,n:0};days.push([k,g]);}
   const L0=learned(),tot=days.reduce((a,[,g])=>[a[0]+g.r,a[1]+g.w],[0,0]);
   const weak=L0.slice().sort((a,b)=>{const s=c=>{const k=S.cards[c];return(k.l||0)*3+(k.w||0)-(k.r||0)*.3;};return s(b)-s(a);}).filter(c=>(S.cards[c].w||0)>0).slice(0,10);
@@ -401,7 +401,6 @@ function vParent(){if(!pinOk){APP.innerHTML=`<div class="top"><div class="who">�
   <div class="small">${weak.map(c=>c+' '+hun(c)+'(틀림 '+S.cards[c].w+')').join(' · ')}</div>
   <div class="sec">설정</div>
   <div class="kv"><span>이름</span><input id="sname" value="${esc(S.name)}" style="width:140px"></div>
-  <div class="kv"><span>새 비밀번호</span><input id="spin" inputmode="numeric" maxlength="8" placeholder="${st.pin==='0000'?'0000 바꾸기':'그대로'}" style="width:140px"></div>
   <div class="kv"><span>보너스 시간(분) 3가지</span><input id="sbon" value="${st.bonus.join(',')}" style="width:140px"></div>
   <div class="kv"><span>하루 최대 점수</span><input id="scap" type="number" value="${st.cap}" style="width:140px"></div>
   <div class="kv"><span>하루 새 글자(7일째부터)</span><select id="snew">${[6,8,11,14].map(n=>`<option${n===st.newPer?' selected':''}>${n}</option>`).join('')}</select></div>
@@ -409,17 +408,15 @@ function vParent(){if(!pinOk){APP.innerHTML=`<div class="top"><div class="who">�
   <div class="sec">쿠폰</div><table>${S.coupons.slice(0,8).map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-u="${i}">사용 처리</button>`}</td></tr>`).join('')||'<tr><td>없음</td></tr>'}</table>
   <div class="sec">백업(폰을 바꿀 때)</div>
   <div class="row"><button class="btn ghost" id="bout">백업 코드 만들기</button><button class="btn ghost" id="bin">백업 코드 넣기</button></div>
-  <button class="btn ghost" id="lock">부모 화면 잠그기</button>
   <div class="small center">획순 그림: Hanzi Writer(MIT) · 글꼴: Pretendard, Noto Serif KR(OFL) · 아이콘: Tossface</div>`;
-  $('#ssave').onclick=()=>{const p=$('#spin').value.trim();if(p&&!/^\d{4,8}$/.test(p))return toast('비밀번호는 숫자 4~8자리');
+  $('#ssave').onclick=()=>{
     const bon=$('#sbon').value.split(',').map(x=>parseInt(x,10)).filter(x=>x>0).slice(0,3);if(bon.length!==3)return toast('보너스 시간은 숫자 3개 (예: 10,20,30)');
-    S.name=$('#sname').value.trim().slice(0,12)||'탐험대원';if(p)st.pin=p;st.bonus=bon;st.cap=Math.max(30,parseInt($('#scap').value,10)||300);st.newPer=+$('#snew').value;save();render();toast('저장했어요');};
+    S.name=$('#sname').value.trim().slice(0,12)||'탐험대원';st.bonus=bon;st.cap=Math.max(30,parseInt($('#scap').value,10)||300);st.newPer=+$('#snew').value;save();render();toast('저장했어요');};
   document.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{S.coupons[+x.dataset.u].used=true;save();render();});
   $('#bout').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));openM(`<h2>백업 코드</h2><div class="sub">전부 복사해서 메모장 등에 보관하세요.</div><textarea id="bc" readonly>${code}</textarea><button class="btn" id="bcp">복사</button><button class="btn ghost" onclick="closeM()">닫기</button>`);
     $('#bcp').onclick=()=>{$('#bc').select();(navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>{$('#bcp').textContent='복사했어요';}).catch(()=>{document.execCommand('copy');$('#bcp').textContent='복사했어요';});};};
   $('#bin').onclick=()=>{openM(`<h2>백업 코드 넣기</h2><div class="sub">지금 기록은 백업 내용으로 바뀌어요.</div><textarea id="bc"></textarea><button class="btn" id="bgo">불러오기</button><button class="btn ghost" onclick="closeM()">취소</button>`);
-    $('#bgo').onclick=()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('#bc').value.trim()))));if(!s||!s.v||!s.cards)throw 0;localStorage.setItem(KEY,JSON.stringify(s));S=load();closeM();render();toast('불러왔어요');}catch(e){toast('코드가 올바르지 않아요');}};};
-  $('#lock').onclick=()=>{pinOk=false;render();};}
+    $('#bgo').onclick=()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('#bc').value.trim()))));if(!s||!s.v||!s.cards)throw 0;localStorage.setItem(KEY,JSON.stringify(s));S=load();closeM();render();toast('불러왔어요');}catch(e){toast('코드가 올바르지 않아요');}};};}
 
 /* ---------- 공부 시간: 화면이 켜져 있고 공부 중일 때만 5초씩 ---------- */
 setInterval(()=>{if(document.visibilityState==='visible'&&S.ui.mode){L().sec+=5;save();}},5000);
