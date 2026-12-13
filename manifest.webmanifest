@@ -3,6 +3,7 @@
   "short_name": "한자별탐험대",
   "description": "한자능력검정 6급 300자를 하루 탐험으로 익히는 앱",
   "lang": "ko",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
