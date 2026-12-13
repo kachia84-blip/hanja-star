@@ -22,10 +22,11 @@ const QUIZ=[['rd',4],['hun',3],['wd',2],['rev',2],['ant',1],['idm',1],['syn',1],
 const MINI=[['rd',11],['hun',7],['wr',3],['wd',4],['ant',1],['idm',1],['syn',1],['hom',1],['mean',1]];
 const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',2],['hom',2],['mean',2],['ord',3]];
 const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
+const DMAX=25; /* 하루 보너스 시간 최대(분) */
 const MOCK_MIN=50,PASS=63;
 
 /* ---------- 저장 ---------- */
-function fresh(){return{v:1,name:'탐험대원',cards:{},next:0,day:0,pts:0,pday:'',ptoday:0,streak:0,sdate:'',done:'',ses:null,mock:null,mh:[],coupons:[],log:{},
+function fresh(){return{v:1,name:'탐험대원',cards:{},next:0,day:0,pts:0,pday:'',ptoday:0,streak:0,sdate:'',done:'',dnd:'',dn:0,bank:0,bday:'',btoday:0,ses:null,mock:null,mh:[],coupons:[],log:{},
   set:{pin:'0000',bonus:[10,20,30],cap:300,newPer:11},ui:{tab:'home',mode:null},mute:false};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const f=fresh();return Object.assign(f,s,{set:Object.assign(f.set,s.set||{}),ui:Object.assign(f.ui,s.ui||{})});}}catch(e){}return fresh();}
 let S=load();
@@ -46,6 +47,12 @@ const gname=g=>g.replace('II','급Ⅱ').replace(/^(\d)$/,'$1급');
 
 /* ---------- 점수 ---------- */
 function addPts(n){const k=dkey();if(S.pday!==k){S.pday=k;S.ptoday=0;}const g=Math.max(0,Math.min(n,CAP-S.ptoday));S.ptoday+=g;S.pts+=g;return g;}
+function doneCnt(){const t=dkey();return S.dnd===t?S.dn:S.done===t?1:0;} /* 오늘 끝낸 탐험 수(하루 2번까지) */
+/* 보너스 시간: 실제 공부한 시간(S.bank 초)의 절반쯤이 가운데, 짧은 쪽이 더 잘 나오고 긴 쪽은 드묾. 하루 합계 최대 25분 */
+function bLeft(){return S.bday===dkey()?Math.max(0,DMAX-S.btoday):DMAX;}
+function bonusOpts(){const k=Math.max(1,Math.floor(S.pts/100)),min=S.bank/k/60,h=Math.min(20,Math.max(5,Math.round(min/2/5)*5)),cap=Math.min(DMAX,Math.floor(bLeft()/5)*5),o={};
+  [[h-10,8],[h-5,25],[h,50],[h+5,12],[h+10,3]].forEach(([m,w])=>{if(m<5||m>DMAX)return;m=Math.min(m,cap);o[m]=(o[m]||0)+w;});
+  const sum=Object.values(o).reduce((a,b)=>a+b,0);return Object.keys(o).map(Number).sort((a,b)=>a-b).map(m=>[m,o[m]/sum]);}
 
 /* ---------- 망각곡선(간격 반복) ---------- */
 function schedule(lv,now){if(lv<=1)return now+10*MIN;if(lv>=8)return dayStart(now,60);return dayStart(now,IV[lv]);}
@@ -183,7 +190,7 @@ function planOf(){const ses=S.ses;if(ses)return ses.steps;const day=S.day+1,week
 function estMin(st){const n=st.n!=null?st.n:st.k==='new'?st.list.length:st.q?st.q.length:st.k==='quiz'?15:st.k==='mini'?30:st.k==='write'?8:(S.ses&&(S.ses.steps.find(s=>s.k==='new')||{list:[]}).list.length)||0;
   const per={rev:8,new:150,quiz:15,re10:8,write:40,mini:15}[st.k];return{n,m:Math.max(1,Math.round(n*per/60))};}
 function stepSub(st){const e=estMin(st);return st.k==='new'?e.n+'자':st.k==='rev'?e.n+'자':e.n+(st.k==='write'?'자':'문제');}
-function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&S.done===today,day=ses?ses.day:doneToday?S.day:S.day+1,weekly=ses?ses.weekly:day%7===0;
+function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&doneCnt()>=2,more=!ses&&doneCnt()===1,day=ses?ses.day:doneToday?S.day:S.day+1,weekly=ses?ses.weekly:day%7===0;
   const plan=planOf(),L0=learned(),grad=L0.filter(c=>S.cards[c].lv>=8).length,cnt=[0,0,0,0,0,0,0];L0.forEach(c=>cnt[bright(c)]++);
   const dueNow=dueList().length;
   let steps='',no=0;plan.forEach((st,i)=>{const cur=ses&&!ses.extra&&i===ses.cur,done=ses?st.done:doneToday,e=estMin(st);if(!ses&&!doneToday&&e.n===0&&st.k!=='write')return;
@@ -193,6 +200,7 @@ function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&S.done===today,day
   if(ses&&!ses.extra){const st=ses.steps[ses.cur];btn=`<button class="btn red" id="go">이어서 하기 ▶ ${st?(ses.cur+1)+'단계 '+NAME[st.k]:''}</button>`;}
   else if(ses&&ses.extra)btn=`<button class="btn red" id="go">남은 복습 이어서 하기 ▶</button>`;
   else if(doneToday)btn=`<div class="box center"><span class="stamp">오늘 탐험 완료</span><div class="sub" style="margin-top:8px">내일 또 만나요! 매일 하는 게 제일 중요해요.</div></div>`+(dueNow?`<button class="btn ghost" id="extra">남은 복습 ${dueNow}자 더 하기</button>`:'');
+  else if(more)btn=`<div class="box center"><span class="stamp">오늘 탐험 1번 완료</span><div class="sub" style="margin-top:8px">더 하고 싶으면 내일 분량을 미리 할 수 있어요 (하루 2번까지)</div></div><button class="btn red" id="go">한 번 더 탐험 ▶ ${day}일차</button>`;
   else btn=`<button class="btn red" id="go">${day}일차 탐험 시작 ▶</button>`;
   const recent=L0.slice(-33);
   APP.innerHTML=`<div class="top"><div class="who">${esc(S.name)}<small>탐험 ${day}일차 · 🔥 ${S.streak}일 연속 · 오늘 ${Math.round(L().sec/60)}분</small></div><div class="seal">${day}<br>일차</div></div>
@@ -222,7 +230,7 @@ function startSes(extra){const day=S.day+1,weekly=!extra&&day%7===0,pool=poolOf(
     steps.push({k:'write',q:null,i:0});}
   S.ses={id:Date.now(),date:dkey(),day,weekly,extra:!!extra,cur:0,steps};S.ui.mode='ses';save();render();}
 function finishSes(){const ses=S.ses;let b=0;
-  if(!ses.extra){b=addPts(30);S.day=Math.max(S.day,ses.day);S.done=ses.date;const t=dkey(),y=dayKey(Date.now()-DAY);
+  if(!ses.extra){b=addPts(30);S.day=Math.max(S.day,ses.day);const t0=dkey();if(S.dnd!==t0){S.dn=S.done===t0?1:0;S.dnd=t0;}S.dn++;S.done=ses.date;const t=dkey(),y=dayKey(Date.now()-DAY);
     if(S.sdate!==t){S.streak=S.sdate===y?S.streak+1:1;S.sdate=t;}}
   S.ses=null;S.ui.mode=null;S.ui.tab='home';save();render();
   openM(`<div class="center"><span class="stamp pop">${ses.extra?'복습 완료':ses.day+'일차 탐험 완료'}</span></div><h2>정말 잘했어요! 👏</h2>`+(b?`<div class="big">+${b}</div><div class="sub">완주 보너스 점수</div>`:'')+
@@ -381,16 +389,17 @@ function predict(){const p=c=>{const k=S.cards[c];return!k?.05:[0,.3,.5,.65,.8,.
 
 /* ---------- 뽑기 ---------- */
 function pickBonus(b){let x=Math.random()*100;for(let i=0;i<b.length;i++){x-=BONUS_W[i]||0;if(x<0)return b[i];}return b[0];}
-function vReward(){const b=BONUS;
+function vReward(){const op=bonusOpts(),left=bLeft(),can=S.pts>=100&&left>=5;
   APP.innerHTML=`<div class="top"><div class="who">보물 뽑기<small>⭐ 100점 = 폰 보너스 시간 뽑기 1번</small></div><div class="seal">⭐<br>${S.pts}</div></div>
   <div class="bar"><i style="width:${Math.min(100,S.pts)}%"></i></div>
-  <button class="btn red" id="draw" ${S.pts<100?'disabled':''}>${S.pts<100?'100점을 모아요 ('+(100-S.pts)+'점 남음)':'🎁 보너스 시간 뽑기'}</button>
-  <div class="small">${b.map((m,i)=>m+'분 '+BONUS_W[i]+'%').join(' · ')} · 하루 최대 ${CAP}점</div>
+  <button class="btn red" id="draw" ${can?'':'disabled'}>${left<5?'오늘 보너스 '+DMAX+'분을 다 받았어요 · 내일 또 뽑아요':S.pts<100?'100점을 모아요 ('+(100-S.pts)+'점 남음)':'🎁 보너스 시간 뽑기'}</button>
+  <div class="small">공부한 시간의 절반쯤이 나와요. 지금 뽑으면 ${op.map(([m,w])=>m+'분 '+Math.round(w*100)+'%').join(' · ')} · 하루 보너스 최대 ${DMAX}분(남은 ${left}분) · 점수 하루 최대 ${CAP}점</div>
   <div class="box small">점수 얻는 법 — 복습 정답 +2 · 새 글자 +5 · 시험 훈련 정답 +3 · 쓰기 성공 +3 · 하루 탐험 완주 +30</div>
   <div class="sec">받은 쿠폰</div><table>${S.coupons.map((c,i)=>`<tr><td>⏰ ${c.m}분</td><td class="small">${c.d}</td><td>${c.used?'사용함':`<button class="btn ghost sm" data-i="${i}">쓰기</button>`}</td></tr>`).join('')||'<tr><td>아직 없어요</td></tr>'}</table>`;
-  $('#draw').onclick=()=>{if(S.pts<100)return;openM('<h2>100점을 써서 뽑을까요?</h2><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="dd">뽑기!</button></div>');$('#dd').onclick=doDraw;};
+  $('#draw').onclick=()=>{if(!can)return;openM('<h2>100점을 써서 뽑을까요?</h2><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="dd">뽑기!</button></div>');$('#dd').onclick=doDraw;};
   document.querySelectorAll('table [data-i]').forEach(x=>x.onclick=()=>{const c=S.coupons[+x.dataset.i];openM(`<h2>⏰ ${c.m}분 쿠폰을 쓸까요?</h2><div class="sub">쓰고 나서 엄마·아빠에게 문자로 알려 주세요.</div><div class="row"><button class="btn ghost" onclick="closeM()">다음에</button><button class="btn red" id="cu">쓰기</button></div>`);$('#cu').onclick=()=>{c.used=true;save();closeM();render();};});}
-function doDraw(){if(S.pts<100)return closeM();S.pts-=100;const m=pickBonus(BONUS);const d=new Date();
+function doDraw(){if(S.pts<100||bLeft()<5)return closeM();const op=bonusOpts(),k=Math.floor(S.pts/100);let x=Math.random(),m=op[0][0];for(const[v,w]of op){x-=w;if(x<0){m=v;break;}}
+  S.bank-=S.bank/k;S.pts-=100;const t=dkey();if(S.bday!==t){S.bday=t;S.btoday=0;}S.btoday+=m;const d=new Date();
   S.coupons.unshift({m,d:dkey().slice(5)+' '+d.toTimeString().slice(0,5),used:false});S.coupons=S.coupons.slice(0,30);save();render();
   openM('<div class="sub">폰 보너스 시간</div><div class="big pop">'+m+'분</div><div class="sub">엄마·아빠에게 이 화면을 보여주세요!</div><button class="btn" onclick="closeM()">확인</button>');beep(true);}
 
@@ -429,8 +438,9 @@ function vParent(){
   $('#bin').onclick=()=>{openM(`<h2>백업 코드 넣기</h2><div class="sub">지금 기록은 백업 내용으로 바뀌어요.</div><textarea id="bc"></textarea><button class="btn" id="bgo">불러오기</button><button class="btn ghost" onclick="closeM()">취소</button>`);
     $('#bgo').onclick=()=>{try{const s=JSON.parse(decodeURIComponent(escape(atob($('#bc').value.trim()))));if(!s||!s.v||!s.cards)throw 0;localStorage.setItem(KEY,JSON.stringify(s));S=load();closeM();render();toast('불러왔어요');}catch(e){toast('코드가 올바르지 않아요');}};};}
 
-/* ---------- 공부 시간: 화면이 켜져 있고 공부 중일 때만 5초씩 ---------- */
-setInterval(()=>{if(document.visibilityState==='visible'&&S.ui.mode){L().sec+=5;save();}},5000);
+/* ---------- 공부 시간: 화면이 켜져 있고 공부 중이며 1분 안에 화면을 누른 적이 있을 때만 5초씩(켜 두고 방치한 시간은 빼기) ---------- */
+let lastAct=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{lastAct=Date.now();},{passive:true,capture:true}));
+setInterval(()=>{if(document.visibilityState==='visible'&&S.ui.mode&&Date.now()-lastAct<60000){L().sec+=5;S.bank=(S.bank||0)+5;save();}},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* 새 버전 바로 적용: 새 sw가 자리 잡으면 문제 푸는 중이 아닐 때 새로 고침, 앱으로 돌아올 때마다 새 버전 확인 */
