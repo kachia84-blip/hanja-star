@@ -1,0 +1,15 @@
+/* 프리텐다드(Pretendard, SIL OFL 1.1, https://github.com/orioncactus/pretendard)와 토스페이스(Tossface, https://github.com/toss/tossface) — 앱에서 쓰는 글자만 남긴 조각. tools/fonts_sub.py 가 만듦 */
+@font-face{font-family:"Pretendard";src:url("pretendard.woff2") format("woff2");font-weight:45 920;font-display:swap}
+@font-face{font-family:"Tossface";src:url("tf00.woff2") format("woff2");font-display:swap;unicode-range:U+261D, U+2640, U+2642, U+270B, U+270C, U+1F441, U+1F443, U+1F444, U+1F44D, U+1F44F, U+1F450, U+1F4AA, U+1F590, U+1F642, U+1F9B6, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf01.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F468, U+1F469, U+1F476, U+1F646, U+1F647, U+1F9D1, U+1F9D2, U+1F9D3, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf02.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F33E, U+1F3EB, U+1F468, U+1F469, U+1F9D1, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf03.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F468, U+1F469, U+1F930, U+1F931, U+1F9D1, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf04.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+2764, U+1F468, U+1F469, U+1F525, U+1F9D1, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf05.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F468, U+1F469, U+1F6B6, U+1F9CD, U+1F9D1, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf06.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F3C3, U+1F6CF, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf07.woff2") format("woff2");font-display:swap;unicode-range:U+2600, U+2640, U+2642, U+26A1, U+26F0, U+2728, U+2744, U+2B50, U+1F305, U+1F306, U+1F307, U+1F30A, U+1F30C, U+1F317, U+1F319, U+1F32C, U+1F331, U+1F332, U+1F333, U+1F338, U+1F33A, U+1F33F, U+1F342, U+1F35A, U+1F3DE, U+1F3E0, U+1F3E1, U+1F4A7, U+1F5FA, U+1F962, U+1F982, U+1F98C, U+1FAA8, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf08.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+2705, U+2714, U+2795, U+27A1, U+2B06, U+2B07, U+1F1F0, U+1F1F7, U+1F3B4, U+1F441, U+1F4AF, U+1F507, U+1F50A, U+1F51F, U+1F524, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf09.woff2") format("woff2");font-display:swap;unicode-range:U+23F0, U+2640, U+2642, U+1F381, U+1F389, U+1F3AF, U+1F3C5, U+1F451, U+1F458, U+1F465, U+1F4A1, U+1F4BE, U+1F4CF, U+1F4DC, U+1F4DD, U+1F511, U+1F512, U+1F528, U+1F52A, U+1F56F, U+1F5D3, U+1F5E3, U+1F6AA, U+1F9ED, U+1F9F6, U+1FA93, U+1FA96, U+1FA99, U+1FA9F, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf10.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F1F0, U+1F1F7, U+FE0F, U+200D}
+@font-face{font-family:"Tossface";src:url("tf11.woff2") format("woff2");font-display:swap;unicode-range:U+2640, U+2642, U+1F6DE, U+1FAD8, U+FE0F, U+200D}
+@font-face{font-family:"Noto Serif KR";src:url("notoserif.woff2") format("woff2");font-weight:500;font-display:block}

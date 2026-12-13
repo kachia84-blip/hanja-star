@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6efe1">
+<title>한자별탐험대</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav">
+  <button data-t="home"><i>🧭</i>탐험</button>
+  <button data-t="coll"><i>🎴</i>도감</button>
+  <button data-t="exam"><i>📝</i>시험</button>
+  <button data-t="reward"><i>🎁</i>뽑기</button>
+  <button data-t="parent"><i>🔑</i>부모</button>
+</nav>
+<div id="modal" class="hidden"><div class="in" id="mbox"></div></div>
+<script src="lib/hanzi-writer.min.js"></script>
+<script src="data/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
