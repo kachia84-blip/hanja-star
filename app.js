@@ -179,7 +179,7 @@ function quit(){S.ui.mode=null;save();render();toast('저장했어요 💾<br><s
 /* ---------- 홈 ---------- */
 function planOf(){const ses=S.ses;if(ses)return ses.steps;const day=S.day+1,weekly=day%7===0;
   const nNew=Math.min(day<=6?6:S.set.newPer,ORDER.length-S.next),due=dueList().length;
-  const st=[{k:'rev',n:due}];if(weekly)st.push({k:'mini',n:30});else st.push({k:'new',n:nNew},{k:'quiz',n:15},{k:'re10',n:nNew});st.push({k:'write',n:8});return st;}
+  const st=[{k:'rev',n:due}];if(weekly)st.push({k:'mini',n:30});else st.push({k:'new',n:nNew},{k:'quiz',n:15});st.push({k:'write',n:8});return st;}
 function estMin(st){const n=st.n!=null?st.n:st.k==='new'?st.list.length:st.q?st.q.length:st.k==='quiz'?15:st.k==='mini'?30:st.k==='write'?8:(S.ses&&(S.ses.steps.find(s=>s.k==='new')||{list:[]}).list.length)||0;
   const per={rev:8,new:150,quiz:15,re10:8,write:40,mini:15}[st.k];return{n,m:Math.max(1,Math.round(n*per/60))};}
 function stepSub(st){const e=estMin(st);return st.k==='new'?e.n+'자':st.k==='rev'?e.n+'자':e.n+(st.k==='write'?'자':'문제');}
@@ -218,7 +218,7 @@ addEventListener('appinstalled',()=>{instEv=null;if(S.ui.tab==='home'&&!S.ui.mod
 function startSes(extra){const day=S.day+1,weekly=!extra&&day%7===0,pool=poolOf(),tgs=new Set(learned());
   const steps=[{k:'rev',q:dueList().map(c=>revQ(c,pool,tgs)),i:0}];
   if(!extra){if(weekly)steps.push({k:'mini',q:null,i:0});
-    else steps.push({k:'new',list:ORDER.slice(S.next,S.next+(day<=6?6:S.set.newPer)),i:0,sub:0},{k:'quiz',q:null,i:0},{k:'re10',q:null,i:0});
+    else steps.push({k:'new',list:ORDER.slice(S.next,S.next+(day<=6?6:S.set.newPer)),i:0,sub:0},{k:'quiz',q:null,i:0});
     steps.push({k:'write',q:null,i:0});}
   S.ses={id:Date.now(),date:dkey(),day,weekly,extra:!!extra,cur:0,steps};S.ui.mode='ses';save();render();}
 function finishSes(){const ses=S.ses;let b=0;
@@ -235,14 +235,14 @@ function phead(ses,st,i,n){const pct=n?Math.round(i/n*100):0;
 function bindQuit(){const q=$('#quit');if(q)q.onclick=quit;}
 function vSes(){const ses=S.ses;let st=ses.steps[ses.cur];
   while(st){if(st.k!=='new'&&st.q==null){st.q=genStep(ses,st.k);st.i=0;save();}
-    const empty=st.k==='new'?st.i>=st.list.length&&!st.go:st.q.length===0;if(!empty)break;st.done=true;ses.cur++;save();st=ses.steps[ses.cur];}
+    const empty=st.k==='re10'||(st.k==='new'?st.i>=st.list.length&&!st.go:st.q.length===0); /* re10(10분 뒤 재확인)은 12-13부터 건너뜀 */if(!empty)break;st.done=true;ses.cur++;save();st=ses.steps[ses.cur];}
   if(!st)return finishSes();
   if(!st.go)return vIntro(ses,st);
   if(st.k==='new')return vNew(ses,st);
   vQueue(ses,st);}
 function vIntro(ses,st){const e=estMin(st);let wait=0;
   if(st.k==='re10'){const at=Math.max(...st.q.map(q=>(S.cards[q.c]||{}).at||0));wait=at+10*MIN-Date.now();}
-  const prev=ses.cur>0?ses.steps[ses.cur-1]:null,pr=prev&&prev.q&&prev.q.length?` (맞음 ${prev.r||0} / ${prev.q.length})`:'';
+  const prev=ses.steps.slice(0,ses.cur).filter(s=>s.k!=='re10').pop()||null,pr=prev&&prev.q&&prev.q.length?` (맞음 ${prev.r||0} / ${prev.q.length})`:'';
   APP.innerHTML=`<div class="phead"><button class="x" id="quit">× 그만</button><div class="bar"><i style="width:${ses.cur/ses.steps.length*100}%"></i></div><div class="cnt">${ses.cur+1}/${ses.steps.length}</div></div>
   ${prev?`<div class="tip">✅ ${NAME[prev.k]} 끝!${pr} 여기서 쉬었다가 나중에 이어서 해도 돼요.</div>`:''}
   <div class="box center" style="margin-top:10px"><div class="stitle">${ses.extra?'남은 복습':(ses.cur+1)+'단계'}</div><div class="hun" style="margin:6px 0">${NAME[st.k]}</div>
@@ -285,9 +285,13 @@ function vNew(ses,st){const c=st.list[st.i];if(!c){st.done=true;ses.cur++;save()
 function vQueue(ses,st){const q=st.q[st.i];if(!q){st.done=true;ses.cur++;save();return render();}
   vQ(q,phead(ses,st,st.i,st.q.length),{onAns:ok=>ansSes(ses,st,q,ok),next:render});}
 function again(q){return Object.assign({},q,{ch:shuf(q.ch),again:true});}
+/* 복습에서 틀린 글자: 몇 문제 뒤에 다른 문제로 다시 냄(gaps = 사이에 낄 문제 수) */
+function reAsk(st,q,gaps){const pool=poolOf(),tgs=new Set(learned());let at=st.i+1;
+  gaps.forEach(g=>{at=Math.min(at+g,st.q.length);st.q.splice(at,0,Object.assign(revQ(q.c,pool,tgs),{again:true,rp:(q.rp||0)+1}));at++;});}
 function ansSes(ses,st,q,ok){const slow=Date.now()-qT0>8000,lg=L();st.r=(st.r||0)+(ok?1:0);ok?lg.r++:lg.w++;let p=0;
   switch(st.k){
-    case'rev':case're10':if(!q.again){grade(q.c,ok,slow);if(ok)p=addPts(2);else st.q.push(again(q));}break;
+    case're10':if(!q.again){grade(q.c,ok,slow);if(ok)p=addPts(2);else st.q.push(again(q));}break;
+    case'rev':if(!q.again){grade(q.c,ok,slow);if(ok)p=addPts(2);else reAsk(st,q,[2,4]);}else if(!ok&&(q.rp||0)<4)reAsk(st,q,[3]);break;
     case'quiz':grade(q.c,ok,slow);if(ok)p=addPts(3);break;
     case'mini':grade(q.c,ok,slow);if(ok)p=addPts(2);break;
     case'write':{const k=S.cards[q.c];if(k){k.wt=Date.now();ok?k.wg=(k.wg||0)+1:k.wb=(k.wb||0)+1;}if(ok)p=addPts(3);break;}}
