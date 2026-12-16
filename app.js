@@ -162,7 +162,8 @@ function strokeSvg(el,c,hi){getS(c).then(d=>{el.innerHTML='<svg viewBox="0 0 102
 
 /* ---------- 모달 ---------- */
 function openM(h){$('#mbox').innerHTML=h;$('#modal').classList.remove('hidden');}
-function closeM(){$('#modal').classList.add('hidden');}
+let mRun=0; /* 도감 카드 획순 재생 번호: 카드를 닫으면 그 재생만 멈춤 */
+function closeM(){$('#modal').classList.add('hidden');if(mRun&&mRun===animRun)animRun++;mRun=0;}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM();});
 function toast(t){openM('<h2>'+t+'</h2><button class="btn" onclick="closeM()">확인</button>');}
 let pinOk=false;
@@ -193,7 +194,7 @@ function stepSub(st){const e=estMin(st);return st.k==='new'?e.n+'자':st.k==='re
 function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&doneCnt()>=2,more=!ses&&doneCnt()===1,day=ses?ses.day:doneToday?S.day:S.day+1,weekly=ses?ses.weekly:day%7===0;
   const plan=planOf(),L0=learned(),grad=L0.filter(c=>S.cards[c].lv>=8).length,cnt=[0,0,0,0,0,0,0];L0.forEach(c=>cnt[bright(c)]++);
   const dueNow=dueList().length;
-  let steps='',no=0;plan.forEach((st,i)=>{const cur=ses&&!ses.extra&&i===ses.cur,done=ses?st.done:doneToday,e=estMin(st);if(!ses&&!doneToday&&e.n===0&&st.k!=='write')return;
+  let steps='',no=0;plan.forEach((st,i)=>{const cur=ses&&!ses.extra&&i===ses.cur,done=ses?st.done:doneToday,e=estMin(st);if(doneToday)return; /* 오늘 2번 다 끝나면 목록 대신 완료 도장만 */if(!ses&&!doneToday&&e.n===0&&st.k!=='write')return;
     const m=done?(st.q||st.k==='new'?'✔':'✔'):cur?(st.k==='new'?(st.i)+'/'+st.list.length:st.q?Math.min(st.i,st.q.length)+'/'+st.q.length:'진행 중'):'약 '+e.m+'분';
     steps+=`<div class="step${done?' done':cur?' now':''}"><div class="no">${++no}</div><div class="t"><b>${NAME[st.k]}</b><span>${stepSub(st)}</span></div><div class="m">${m}</div></div>`;});
   let btn;
@@ -372,7 +373,7 @@ function cardM(c){const o=CH[c],k=S.cards[c],ws=o.ws.map(i=>HJ.words[i]);
   openM(`<div class="grid"><div class="w" id="mw"></div></div><div class="hun">${hunAll(c)}</div><div class="sub">${gname(o.g)} · ${o.n}획 · 기억 밝기 ${bright(c)>=6?'🏅 졸업':bright(c)+'/5'} · 다음 복습 ${k.lv>=8?'60일 뒤 가볍게':dayKey(k.due).slice(5)}</div>
   ${ws.length?`<div class="words">${ws.map(w=>`<div><b class="hz">${w[0]}</b><span>${w[1]}</span></div>`).join('')}</div>`:''}
   <div class="row"><button class="btn ghost" id="ms">🔊 듣기</button><button class="btn ghost" id="ma">↻ 획순</button></div><button class="btn" onclick="closeM()">닫기</button>`);
-  const w=mkW($('#mw'),c);playStrokes(w,c,null);$('#ma').onclick=()=>playStrokes(w,c,null);$('#ms').onclick=()=>sayC(c);sayC(c);}
+  const w=mkW($('#mw'),c),pl=()=>{playStrokes(w,c,null);mRun=animRun;};pl();$('#ma').onclick=pl;$('#ms').onclick=()=>sayC(c);sayC(c);}
 
 /* ---------- 시험 ---------- */
 function vExam(){const m=S.mock;
