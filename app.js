@@ -22,6 +22,7 @@ const QUIZ=[['rd',4],['hun',3],['wd',2],['rev',2],['ant',1],['idm',1],['syn',1],
 const MINI=[['rd',11],['hun',7],['wr',3],['wd',4],['ant',1],['idm',1],['syn',1],['hom',1],['mean',1]];
 const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',2],['hom',2],['mean',2],['ord',3]];
 const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
+const RMAX=20; /* 탐험 한 번에 복습 최대 글자 수(나머지는 다음 탐험·남은 복습으로) */
 const DMAX=25; /* 하루 보너스 시간 최대(분) */
 const MOCK_MIN=50,PASS=63;
 
@@ -62,7 +63,7 @@ function grade(c,ok,slow){const k=S.cards[c];if(!k)return;const now=Date.now();
   k.last=now;}
 function bright(c){const k=S.cards[c];if(!k)return 0;const lv=k.lv;return lv>=8?6:lv>=7?5:lv>=5?4:lv>=4?3:lv>=3?2:1;}
 function learned(){return ORDER.filter(c=>S.cards[c]);}
-function poolOf(){const l=learned();return l.length>=12?l:ORDER.slice(0,Math.max(40,l.length));}
+function poolOf(){const l=learned();return l.length>=4?l:ORDER.slice(0,Math.max(40,l.length));}
 function dueList(){const now=Date.now();return learned().filter(c=>S.cards[c].due<=now)
   .sort((a,b)=>((S.cards[b].l||0)>=3)-((S.cards[a].l||0)>=3)||S.cards[a].due-S.cards[b].due).slice(0,80);}
 function learnChar(c){const now=Date.now();if(!S.cards[c])S.cards[c]={lv:1,due:now+10*MIN,at:now,r:0,w:0,l:0};
@@ -72,10 +73,10 @@ function learnChar(c){const now=Date.now();if(!S.cards[c])S.cards[c]={lv:1,due:n
 function dChars(c,pool,n,soundFirst){const out=[],seen=new Set([c]),ans=hun(c);
   const add=x=>{if(out.length<n&&CH[x]&&!seen.has(x)&&hun(x)!==ans){seen.add(x);out.push(x);}};
   const look=shuf([...(LOOK[c]||'')]),snd=shuf(SOUND[CH[c].h[0][1]]||[]);
-  (soundFirst?[snd,look]:[look,snd]).forEach(l=>l.slice(0,2).forEach(x=>{if(pool.includes(x)||Math.random()<.4)add(x);}));
-  shuf(pool).forEach(add);if(out.length<n)shuf(ORDER).forEach(add);return out;}
+  (soundFirst?[snd,look]:[look,snd]).forEach(l=>l.slice(0,2).forEach(x=>{if(pool.includes(x))add(x);})); /* 배운 글자만 보기로 */
+  shuf(pool).forEach(add);if(out.length<3)for(const x of shuf(ORDER)){if(out.length>=3)break;add(x);} /* 배운 글자로 모자랄 때만 3개까지 채움 */return out;}
 function wordOf(c,tgs){const ws=CH[c].ws.map(i=>HJ.words[i]).filter(w=>w[0].length===w[1].length);if(!ws.length)return null;
-  const full=tgs?ws.filter(w=>[...w[0]].every(x=>tgs.has(x))):[];return rnd(full.length?full:ws);}
+  const full=tgs?ws.filter(w=>[...w[0]].every(x=>tgs.has(x))):[];if(tgs)return full.length?rnd(full):null; /* 안 배운 글자 든 낱말은 내지 않음 */return rnd(ws);}
 function qHun(c,pool){const a=hun(c);return{t:'hun',c,a,ch:shuf([a,...dChars(c,pool,3).map(hun)])};}
 function qRev(c,pool){return{t:'rev',c,a:c,ch:shuf([c,...dChars(c,pool,3)])};}
 function qWr(c){return{t:'wr',c,a:c,ch:[]};}
@@ -186,7 +187,7 @@ function quit(){S.ui.mode=null;save();render();toast('저장했어요 💾<br><s
 
 /* ---------- 홈 ---------- */
 function planOf(){const ses=S.ses;if(ses)return ses.steps;const day=S.day+1,weekly=day%7===0;
-  const nNew=Math.min(day<=6?6:S.set.newPer,ORDER.length-S.next),due=dueList().length;
+  const nNew=Math.min(day<=6?6:S.set.newPer,ORDER.length-S.next),due=Math.min(RMAX,dueList().length);
   const st=[{k:'rev',n:due}];if(weekly)st.push({k:'mini',n:30});else st.push({k:'new',n:nNew},{k:'quiz',n:15});st.push({k:'write',n:8});return st;}
 function estMin(st){const n=st.n!=null?st.n:st.k==='new'?st.list.length:st.q?st.q.length:st.k==='quiz'?15:st.k==='mini'?30:st.k==='write'?8:(S.ses&&(S.ses.steps.find(s=>s.k==='new')||{list:[]}).list.length)||0;
   const per={rev:8,new:150,quiz:15,re10:8,write:40,mini:15}[st.k];return{n,m:Math.max(1,Math.round(n*per/60))};}
@@ -200,7 +201,7 @@ function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&doneCnt()>=2,more=
   let btn;
   if(ses&&!ses.extra){const st=ses.steps[ses.cur];btn=`<button class="btn red" id="go">이어서 하기 ▶ ${st?(ses.cur+1)+'단계 '+NAME[st.k]:''}</button>`;}
   else if(ses&&ses.extra)btn=`<button class="btn red" id="go">남은 복습 이어서 하기 ▶</button>`;
-  else if(doneToday)btn=`<div class="box center"><span class="stamp">오늘 탐험 완료</span><div class="sub" style="margin-top:8px">내일 또 만나요! 매일 하는 게 제일 중요해요.</div></div>`+(dueNow?`<button class="btn ghost" id="extra">남은 복습 ${dueNow}자 더 하기</button>`:'');
+  else if(doneToday)btn=`<div class="box center"><span class="stamp">오늘 탐험 완료</span><div class="sub" style="margin-top:8px">내일 또 만나요! 매일 하는 게 제일 중요해요.</div></div>`+(dueNow?`<button class="btn ghost" id="extra">남은 복습 ${Math.min(RMAX,dueNow)}자 더 하기</button>`:'');
   else if(more)btn=`<div class="box center"><span class="stamp">오늘 탐험 1번 완료</span><div class="sub" style="margin-top:8px">더 하고 싶으면 내일 분량을 미리 할 수 있어요 (하루 2번까지)</div></div><button class="btn red" id="go">한 번 더 탐험 ▶ ${day}일차</button>`;
   else btn=`<button class="btn red" id="go">${day}일차 탐험 시작 ▶</button>`;
   const recent=L0.slice(-33);
@@ -225,7 +226,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;});
 addEventListener('appinstalled',()=>{instEv=null;if(S.ui.tab==='home'&&!S.ui.mode)render();});
 
 function startSes(extra){const day=S.day+1,weekly=!extra&&day%7===0,pool=poolOf(),tgs=new Set(learned());
-  const steps=[{k:'rev',q:dueList().map(c=>revQ(c,pool,tgs)),i:0}];
+  const steps=[{k:'rev',q:dueList().slice(0,RMAX).map(c=>revQ(c,pool,tgs)),i:0}];
   if(!extra){if(weekly)steps.push({k:'mini',q:null,i:0});
     else steps.push({k:'new',list:ORDER.slice(S.next,S.next+(day<=6?6:S.set.newPer)),i:0,sub:0},{k:'quiz',q:null,i:0});
     steps.push({k:'write',q:null,i:0});}
@@ -278,7 +279,7 @@ function vNew(ses,st){const c=st.list[st.i];if(!c){st.done=true;ses.cur++;save()
     const w=mkW($('#wg'),c),lock=()=>{$('#nx').disabled=true;playStrokes(w,c,$('#cnt'),()=>{$('#nx').disabled=false;});};lock();$('#again').onclick=lock;}
   else if(st.sub===2){APP.innerHTML=head+`<div class="grid"><div class="w" id="wg"></div></div><div class="hun" style="font-size:20px" id="msg">회색 글자를 따라 순서대로 써 보세요</div><div class="sub">${hunAll(c)} · ${o.n}획</div>
     <div class="row"><button class="btn ghost" id="again">↻ 처음부터</button><button class="btn" id="nx">낱말 보기 ▶</button></div>`;
-    const w=mkW($('#wg'),c);const run=()=>w.quiz({showHintAfterMisses:2,leniency:1.3,onComplete:s=>{beep(true);$('#msg').textContent=s.totalMistakes?'잘했어요! 한 번 더 써 볼까요?':'완벽해요! 👍';}});
+    const w=mkW($('#wg'),c);const run=()=>w.quiz({showHintAfterMisses:2,leniency:1.8,onComplete:s=>{beep(true);$('#msg').textContent=s.totalMistakes?'잘했어요! 한 번 더 써 볼까요?':'완벽해요! 👍';}});
     run();$('#again').onclick=()=>{w.cancelQuiz();run();};}
   else{const ws=o.ws.map(i=>HJ.words[i]);
     APP.innerHTML=head+`<div class="row" style="align-items:center"><div class="qc hz" style="flex:0 0 110px">${c}</div><div><div class="hun" style="text-align:left;font-size:22px">${hunAll(c)}</div><div class="small">${esc(o.t||'')}</div></div></div>
@@ -342,7 +343,7 @@ function vQ(q,head,o){qT0=Date.now();const tok=++qTok;let done=false;const P=pro
     if(q.t==='wr'&&!ok){const el=$('#wg');el.innerHTML='';const w=mkW(el,q.c);$('#nx').disabled=true;playStrokes(w,q.c,null,()=>{const b=$('#nx');if(b)b.disabled=false;});}
     if(ok)setTimeout(()=>{if(tok===qTok)o.next();},q.t==='wr'?1400:1000);};
   if(q.t==='wr'){const n=CH[q.c].n;const w=mkW($('#wg'),q.c,{showOutline:false});
-    const run=()=>w.quiz({showHintAfterMisses:o.mock?false:3,leniency:1.25,onComplete:s=>fin(s.totalMistakes<=n/2)});run();
+    const run=()=>w.quiz({showHintAfterMisses:o.mock?false:3,leniency:1.6,onComplete:s=>fin(s.totalMistakes<=n/2)});run();
     $('#redo').onclick=()=>{if(done)return;w.cancelQuiz();run();};$('#idk').onclick=()=>{if(done)return;w.cancelQuiz();fin(false);};}
   else $('#ch').onclick=e=>{const b=e.target.closest('button');if(!b)return;fin(q.ch[+b.dataset.i]===q.a,b);};}
 
