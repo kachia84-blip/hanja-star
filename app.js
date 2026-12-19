@@ -48,7 +48,7 @@ const gname=g=>g.replace('II','급Ⅱ').replace(/^(\d)$/,'$1급');
 
 /* ---------- 점수 ---------- */
 function addPts(n){const k=dkey();if(S.pday!==k){S.pday=k;S.ptoday=0;}const g=Math.max(0,Math.min(n,CAP-S.ptoday));S.ptoday+=g;S.pts+=g;return g;}
-function doneCnt(){const t=dkey();return S.dnd===t?S.dn:S.done===t?1:0;} /* 오늘 끝낸 탐험 수(하루 2번까지) */
+function doneCnt(){const t=dkey();return S.dnd===t?S.dn:S.done===t?1:0;} /* 오늘 끝낸 탐험 수(하루 3번까지) */
 /* 보너스 시간: 실제 공부한 시간(S.bank 초)의 절반쯤이 가운데, 짧은 쪽이 더 잘 나오고 긴 쪽은 드묾. 하루 합계 최대 25분 */
 function bLeft(){return S.bday===dkey()?Math.max(0,DMAX-S.btoday):DMAX;}
 function bonusOpts(){const k=Math.max(1,Math.floor(S.pts/100)),min=S.bank/k/60,h=Math.min(20,Math.max(5,Math.round(min/2/5)*5)),cap=Math.min(DMAX,Math.floor(bLeft()/5)*5),o={};
@@ -192,17 +192,17 @@ function planOf(){const ses=S.ses;if(ses)return ses.steps;const day=S.day+1,week
 function estMin(st){const n=st.n!=null?st.n:st.k==='new'?st.list.length:st.q?st.q.length:st.k==='quiz'?15:st.k==='mini'?30:st.k==='write'?8:(S.ses&&(S.ses.steps.find(s=>s.k==='new')||{list:[]}).list.length)||0;
   const per={rev:8,new:150,quiz:15,re10:8,write:40,mini:15}[st.k];return{n,m:Math.max(1,Math.round(n*per/60))};}
 function stepSub(st){const e=estMin(st);return st.k==='new'?e.n+'자':st.k==='rev'?e.n+'자':e.n+(st.k==='write'?'자':'문제');}
-function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&doneCnt()>=2,more=!ses&&doneCnt()===1,day=ses?ses.day:doneToday?S.day:S.day+1,weekly=ses?ses.weekly:day%7===0;
+function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&doneCnt()>=3,more=!ses&&doneCnt()>=1&&doneCnt()<3,day=ses?ses.day:doneToday?S.day:S.day+1,weekly=ses?ses.weekly:day%7===0;
   const plan=planOf(),L0=learned(),grad=L0.filter(c=>S.cards[c].lv>=8).length,cnt=[0,0,0,0,0,0,0];L0.forEach(c=>cnt[bright(c)]++);
   const dueNow=dueList().length;
-  let steps='',no=0;plan.forEach((st,i)=>{const cur=ses&&!ses.extra&&i===ses.cur,done=ses?st.done:doneToday,e=estMin(st);if(doneToday)return; /* 오늘 2번 다 끝나면 목록 대신 완료 도장만 */if(!ses&&!doneToday&&e.n===0&&st.k!=='write')return;
+  let steps='',no=0;plan.forEach((st,i)=>{const cur=ses&&!ses.extra&&i===ses.cur,done=ses?st.done:doneToday,e=estMin(st);if(doneToday)return; /* 오늘 3번 다 끝나면 목록 대신 완료 도장만 */if(!ses&&!doneToday&&e.n===0&&st.k!=='write')return;
     const m=done?(st.q||st.k==='new'?'✔':'✔'):cur?(st.k==='new'?(st.i)+'/'+st.list.length:st.q?Math.min(st.i,st.q.length)+'/'+st.q.length:'진행 중'):'약 '+e.m+'분';
     steps+=`<div class="step${done?' done':cur?' now':''}"><div class="no">${++no}</div><div class="t"><b>${NAME[st.k]}</b><span>${stepSub(st)}</span></div><div class="m">${m}</div></div>`;});
   let btn;
   if(ses&&!ses.extra){const st=ses.steps[ses.cur];btn=`<button class="btn red" id="go">이어서 하기 ▶ ${st?(ses.cur+1)+'단계 '+NAME[st.k]:''}</button>`;}
   else if(ses&&ses.extra)btn=`<button class="btn red" id="go">남은 복습 이어서 하기 ▶</button>`;
   else if(doneToday)btn=`<div class="box center"><span class="stamp">오늘 탐험 완료</span><div class="sub" style="margin-top:8px">내일 또 만나요! 매일 하는 게 제일 중요해요.</div></div>`+(dueNow?`<button class="btn ghost" id="extra">남은 복습 ${Math.min(RMAX,dueNow)}자 더 하기</button>`:'');
-  else if(more)btn=`<div class="box center"><span class="stamp">오늘 탐험 1번 완료</span><div class="sub" style="margin-top:8px">더 하고 싶으면 내일 분량을 미리 할 수 있어요 (하루 2번까지)</div></div><button class="btn red" id="go">한 번 더 탐험 ▶ ${day}일차</button>`;
+  else if(more)btn=`<div class="box center"><span class="stamp">오늘 탐험 ${doneCnt()}번 완료</span><div class="sub" style="margin-top:8px">더 하고 싶으면 내일 분량을 미리 할 수 있어요 (하루 3번까지)</div></div><button class="btn red" id="go">한 번 더 탐험 ▶ ${day}일차</button>`;
   else btn=`<button class="btn red" id="go">${day}일차 탐험 시작 ▶</button>`;
   const recent=L0.slice(-33);
   APP.innerHTML=`<div class="top"><div class="who">${esc(S.name)}<small>탐험 ${day}일차 · 🔥 ${S.streak}일 연속 · 오늘 ${Math.round(L().sec/60)}분</small></div><div class="seal">${day}<br>일차</div></div>
