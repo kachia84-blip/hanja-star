@@ -24,7 +24,7 @@ const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',
 const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
 const RMAX=20; /* 탐험 한 번에 복습 최대 글자 수(나머지는 다음 탐험·남은 복습으로) */
 function rmax(){return S.rmax||RMAX;} /* 복습 정답률 따라 10~40자 사이로 늘고 줆(rAdj) */
-function rAdj(st){const n=st.f||0;if(n<5)return;const r=(st.fo||0)/n;if(r>=0.9)S.rmax=Math.min(40,rmax()+5);else if(r<0.7)S.rmax=Math.max(10,rmax()-5);}
+function rAdj(st){const n=st.f||0;if(n<5)return;const r=(st.fo||0)/n;if(r>=0.9){S.rmax=Math.min(40,rmax()+5);st.rb=addPts(20); /* 정답률 90% 이상 상 +20점 */}else if(r<0.7)S.rmax=Math.max(10,rmax()-5);}
 const DMAX=25; /* 하루 보너스 시간 최대(분) */
 const MOCK_MIN=50,PASS=63;
 
@@ -237,7 +237,7 @@ function finishSes(){const ses=S.ses;let b=0;
   if(!ses.extra){b=addPts(30);S.day=Math.max(S.day,ses.day);const t0=dkey();if(S.dnd!==t0){S.dn=S.done===t0?1:0;S.dnd=t0;}S.dn++;S.done=ses.date;const t=dkey(),y=dayKey(Date.now()-DAY);
     if(S.sdate!==t){S.streak=S.sdate===y?S.streak+1:1;S.sdate=t;}}
   S.ses=null;S.ui.mode=null;S.ui.tab='home';save();render();
-  openM(`<div class="center"><span class="stamp pop">${ses.extra?'복습 완료':ses.day+'일차 탐험 완료'}</span></div><h2>정말 잘했어요! 👏</h2>`+(b?`<div class="big">+${b}</div><div class="sub">완주 보너스 점수</div>`:'')+
+  openM(`<div class="center"><span class="stamp pop">${ses.extra?'복습 완료':ses.day+'일차 탐험 완료'}</span></div><h2>정말 잘했어요! 👏</h2>`+(b?`<div class="big">+${b}</div><div class="sub">완주 보너스 점수</div>`:'')+(ses.extra&&ses.steps[0].rb?`<div class="big">+${ses.steps[0].rb}</div><div class="sub">복습 정답률 90% 넘어 받은 점수</div>`:'')+
     `<div class="sub">🔥 ${S.streak}일 연속 탐험 중</div><button class="btn" onclick="closeM()">확인</button>`);}
 
 /* ---------- 오늘의 탐험(세션) ---------- */
@@ -254,7 +254,7 @@ function vSes(){const ses=S.ses;let st=ses.steps[ses.cur];
   vQueue(ses,st);}
 function vIntro(ses,st){const e=estMin(st);let wait=0;
   if(st.k==='re10'){const at=Math.max(...st.q.map(q=>(S.cards[q.c]||{}).at||0));wait=at+10*MIN-Date.now();}
-  const prev=ses.steps.slice(0,ses.cur).filter(s=>s.k!=='re10').pop()||null,pr=prev&&prev.q&&prev.q.length?` (맞음 ${prev.r||0} / ${prev.q.length})`:'';
+  const prev=ses.steps.slice(0,ses.cur).filter(s=>s.k!=='re10').pop()||null,pr=prev&&prev.q&&prev.q.length?` (맞음 ${prev.r||0} / ${prev.q.length}${prev.rb?` · 정답률 90% 넘어 +${prev.rb}점`:''})`:'';
   APP.innerHTML=`<div class="phead"><button class="x" id="quit">× 그만</button><div class="bar"><i style="width:${ses.cur/ses.steps.length*100}%"></i></div><div class="cnt">${ses.cur+1}/${ses.steps.length}</div></div>
   ${prev?`<div class="tip">✅ ${NAME[prev.k]} 끝!${pr} 여기서 쉬었다가 나중에 이어서 해도 돼요.</div>`:''}
   <div class="box center" style="margin-top:10px"><div class="stitle">${ses.extra?'남은 복습':(ses.cur+1)+'단계'}</div><div class="hun" style="margin:6px 0">${NAME[st.k]}</div>
@@ -303,7 +303,7 @@ function reAsk(st,q,gaps){const pool=poolOf(),tgs=new Set(learned());let at=st.i
 function ansSes(ses,st,q,ok){const slow=Date.now()-qT0>8000,lg=L();st.r=(st.r||0)+(ok?1:0);ok?lg.r++:lg.w++;let p=0;
   switch(st.k){
     case're10':if(!q.again){grade(q.c,ok,slow);if(ok)p=addPts(2);else st.q.push(again(q));}break;
-    case'rev':if(!q.again){st.f=(st.f||0)+1;if(ok)st.fo=(st.fo||0)+1;grade(q.c,ok,slow);if(ok)p=addPts(2);else reAsk(st,q,[2,4]);}else if(!ok&&(q.rp||0)<4)reAsk(st,q,[3]);break;
+    case'rev':if(!q.again){if(ok||Date.now()-qT0>=2000){st.f=(st.f||0)+1;if(ok)st.fo=(st.fo||0)+1;} /* 2초 안에 고른 오답은 정답률에 안 셈 */grade(q.c,ok,slow);if(ok)p=addPts(2);else reAsk(st,q,[2,4]);}else if(!ok&&(q.rp||0)<4)reAsk(st,q,[3]);break;
     case'quiz':grade(q.c,ok,slow);if(ok)p=addPts(3);break;
     case'mini':grade(q.c,ok,slow);if(ok)p=addPts(2);break;
     case'write':{const k=S.cards[q.c];if(k){k.wt=Date.now();ok?k.wg=(k.wg||0)+1:k.wb=(k.wb||0)+1;}if(ok)p=addPts(3);break;}}
