@@ -23,6 +23,8 @@ const MINI=[['rd',11],['hun',7],['wr',3],['wd',4],['ant',1],['idm',1],['syn',1],
 const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',2],['hom',2],['mean',2],['ord',3]];
 const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
 const RMAX=20; /* 탐험 한 번에 복습 최대 글자 수(나머지는 다음 탐험·남은 복습으로) */
+function rmax(){return S.rmax||RMAX;} /* 복습 정답률 따라 10~40자 사이로 늘고 줆(rAdj) */
+function rAdj(st){const n=st.f||0;if(n<5)return;const r=(st.fo||0)/n;if(r>=0.9)S.rmax=Math.min(40,rmax()+5);else if(r<0.7)S.rmax=Math.max(10,rmax()-5);}
 const DMAX=25; /* 하루 보너스 시간 최대(분) */
 const MOCK_MIN=50,PASS=63;
 
@@ -187,7 +189,7 @@ function quit(){S.ui.mode=null;save();render();toast('저장했어요 💾<br><s
 
 /* ---------- 홈 ---------- */
 function planOf(){const ses=S.ses;if(ses)return ses.steps;const day=S.day+1,weekly=day%7===0;
-  const nNew=Math.min(day<=6?6:S.set.newPer,ORDER.length-S.next),due=Math.min(RMAX,dueList().length);
+  const nNew=Math.min(day<=6?6:S.set.newPer,ORDER.length-S.next),due=Math.min(rmax(),dueList().length);
   const st=[{k:'rev',n:due}];if(weekly)st.push({k:'mini',n:30});else st.push({k:'new',n:nNew},{k:'quiz',n:15});st.push({k:'write',n:8});return st;}
 function estMin(st){const n=st.n!=null?st.n:st.k==='new'?st.list.length:st.q?st.q.length:st.k==='quiz'?15:st.k==='mini'?30:st.k==='write'?8:(S.ses&&(S.ses.steps.find(s=>s.k==='new')||{list:[]}).list.length)||0;
   const per={rev:8,new:150,quiz:15,re10:8,write:40,mini:15}[st.k];return{n,m:Math.max(1,Math.round(n*per/60))};}
@@ -201,7 +203,7 @@ function vHome(){const ses=S.ses,today=dkey(),doneToday=!ses&&doneCnt()>=3,more=
   let btn;
   if(ses&&!ses.extra){const st=ses.steps[ses.cur];btn=`<button class="btn red" id="go">이어서 하기 ▶ ${st?(ses.cur+1)+'단계 '+NAME[st.k]:''}</button>`;}
   else if(ses&&ses.extra)btn=`<button class="btn red" id="go">남은 복습 이어서 하기 ▶</button>`;
-  else if(doneToday)btn=`<div class="box center"><span class="stamp">오늘 탐험 완료</span><div class="sub" style="margin-top:8px">내일 또 만나요! 매일 하는 게 제일 중요해요.</div></div>`+(dueNow?`<button class="btn ghost" id="extra">남은 복습 ${Math.min(RMAX,dueNow)}자 더 하기</button>`:'');
+  else if(doneToday)btn=`<div class="box center"><span class="stamp">오늘 탐험 완료</span><div class="sub" style="margin-top:8px">내일 또 만나요! 매일 하는 게 제일 중요해요.</div></div>`+(dueNow?`<button class="btn ghost" id="extra">남은 복습 ${Math.min(rmax(),dueNow)}자 더 하기</button>`:'');
   else if(more)btn=`<div class="box center"><span class="stamp">오늘 탐험 ${doneCnt()}번 완료</span><div class="sub" style="margin-top:8px">더 하고 싶으면 내일 분량을 미리 할 수 있어요 (하루 3번까지)</div></div><button class="btn red" id="go">한 번 더 탐험 ▶ ${day}일차</button>`;
   else btn=`<button class="btn red" id="go">${day}일차 탐험 시작 ▶</button>`;
   const recent=L0.slice(-33);
@@ -226,7 +228,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;});
 addEventListener('appinstalled',()=>{instEv=null;if(S.ui.tab==='home'&&!S.ui.mode)render();});
 
 function startSes(extra){const day=S.day+1,weekly=!extra&&day%7===0,pool=poolOf(),tgs=new Set(learned());
-  const steps=[{k:'rev',q:dueList().slice(0,RMAX).map(c=>revQ(c,pool,tgs)),i:0}];
+  const steps=[{k:'rev',q:dueList().slice(0,rmax()).map(c=>revQ(c,pool,tgs)),i:0}];
   if(!extra){if(weekly)steps.push({k:'mini',q:null,i:0});
     else steps.push({k:'new',list:ORDER.slice(S.next,S.next+(day<=6?6:S.set.newPer)),i:0,sub:0},{k:'quiz',q:null,i:0});
     steps.push({k:'write',q:null,i:0});}
@@ -292,7 +294,7 @@ function vNew(ses,st){const c=st.list[st.i];if(!c){st.done=true;ses.cur++;save()
   $('#nx').onclick=st.sub<3?next:()=>{learnChar(c);addPts(5);st.i++;st.sub=0;save();render();};}
 
 /* 문제 풀이(복습·시험 훈련·재확인·쓰기 노트·주간 점검 공통) */
-function vQueue(ses,st){const q=st.q[st.i];if(!q){st.done=true;ses.cur++;save();return render();}
+function vQueue(ses,st){const q=st.q[st.i];if(!q){if(st.k==='rev')rAdj(st);st.done=true;ses.cur++;save();return render();}
   vQ(q,phead(ses,st,st.i,st.q.length),{onAns:ok=>ansSes(ses,st,q,ok),next:render});}
 function again(q){return Object.assign({},q,{ch:shuf(q.ch),again:true});}
 /* 복습에서 틀린 글자: 몇 문제 뒤에 다른 문제로 다시 냄(gaps = 사이에 낄 문제 수) */
@@ -301,7 +303,7 @@ function reAsk(st,q,gaps){const pool=poolOf(),tgs=new Set(learned());let at=st.i
 function ansSes(ses,st,q,ok){const slow=Date.now()-qT0>8000,lg=L();st.r=(st.r||0)+(ok?1:0);ok?lg.r++:lg.w++;let p=0;
   switch(st.k){
     case're10':if(!q.again){grade(q.c,ok,slow);if(ok)p=addPts(2);else st.q.push(again(q));}break;
-    case'rev':if(!q.again){grade(q.c,ok,slow);if(ok)p=addPts(2);else reAsk(st,q,[2,4]);}else if(!ok&&(q.rp||0)<4)reAsk(st,q,[3]);break;
+    case'rev':if(!q.again){st.f=(st.f||0)+1;if(ok)st.fo=(st.fo||0)+1;grade(q.c,ok,slow);if(ok)p=addPts(2);else reAsk(st,q,[2,4]);}else if(!ok&&(q.rp||0)<4)reAsk(st,q,[3]);break;
     case'quiz':grade(q.c,ok,slow);if(ok)p=addPts(3);break;
     case'mini':grade(q.c,ok,slow);if(ok)p=addPts(2);break;
     case'write':{const k=S.cards[q.c];if(k){k.wt=Date.now();ok?k.wg=(k.wg||0)+1:k.wb=(k.wb||0)+1;}if(ok)p=addPts(3);break;}}
