@@ -21,7 +21,7 @@ const TNAME={hun:'훈음',rev:'한자 찾기',rd:'독음',wd:'한자어',ant:'�
 const QUIZ=[['rd',4],['hun',3],['wd',2],['rev',2],['ant',1],['idm',1],['syn',1],['mean',1]];
 const MINI=[['rd',11],['hun',7],['wr',3],['wd',4],['ant',1],['idm',1],['syn',1],['hom',1],['mean',1]];
 const MOCK=[['rd',33],['hun',22],['wr',10],['wd',10],['ant',3],['idm',3],['syn',2],['hom',2],['mean',2],['ord',3]];
-const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=200; /* 보너스 시간(분)·하루 최대 점수 고정 */
+const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=300; /* 보너스 시간(분)·하루 최대 점수 고정(12-20 탐험 3번이라 200→300) */
 const RMAX=20; /* 탐험 한 번에 복습 최대 글자 수(나머지는 다음 탐험·남은 복습으로) */
 function rmax(){return S.rmax||RMAX;} /* 복습 정답률 따라 10~40자 사이로 늘고 줆(rAdj) */
 function rAdj(st){const n=st.f||0;if(n<5)return;const r=(st.fo||0)/n;if(r>=0.9){S.rmax=Math.min(40,rmax()+5);st.rb=addPts(20); /* 정답률 90% 이상 상 +20점 */}else if(r<0.7)S.rmax=Math.max(10,rmax()-5);}
