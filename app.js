@@ -25,7 +25,7 @@ const BONUS_W=[15,60,20,5];const BONUS=[10,15,20,25],CAP=300; /* 보너스 시�
 const RMAX=20; /* 탐험 한 번에 복습 최대 글자 수(나머지는 다음 탐험·남은 복습으로) */
 function rmax(){return S.rmax||RMAX;} /* 복습 정답률 따라 10~40자 사이로 늘고 줆(rAdj) */
 function rAdj(st){const n=st.f||0;if(n<5)return;const r=(st.fo||0)/n;if(r>=0.9){S.rmax=Math.min(40,rmax()+5);st.rb=addPts(20); /* 정답률 90% 이상 상 +20점 */}else if(r<0.7)S.rmax=Math.max(10,rmax()-5);}
-const DMAX=25; /* 하루 보너스 시간 최대(분) */
+const DMAX=35; /* 하루 보너스 시간 최대(분), 12-20 25→35 */
 const MOCK_MIN=50,PASS=63;
 
 /* ---------- 저장 ---------- */
@@ -51,10 +51,10 @@ const gname=g=>g.replace('II','급Ⅱ').replace(/^(\d)$/,'$1급');
 /* ---------- 점수 ---------- */
 function addPts(n){const k=dkey();if(S.pday!==k){S.pday=k;S.ptoday=0;}const g=Math.max(0,Math.min(n,CAP-S.ptoday));S.ptoday+=g;S.pts+=g;return g;}
 function doneCnt(){const t=dkey();return S.dnd===t?S.dn:S.done===t?1:0;} /* 오늘 끝낸 탐험 수(하루 3번까지) */
-/* 보너스 시간: 실제 공부한 시간(S.bank 초)의 절반쯤이 가운데, 짧은 쪽이 더 잘 나오고 긴 쪽은 드묾. 하루 합계 최대 25분 */
+/* 보너스 시간: 실제 공부한 시간(S.bank 초)의 절반쯤이 가운데, 짧은 쪽이 더 잘 나오고 긴 쪽은 드묾. 하루 합계 최대 35분, 한 번 뽑기는 25분까지 */
 function bLeft(){return S.bday===dkey()?Math.max(0,DMAX-S.btoday):DMAX;}
 function bonusOpts(){const k=Math.max(1,Math.floor(S.pts/100)),min=S.bank/k/60,h=Math.min(20,Math.max(5,Math.round(min/2/5)*5)),cap=Math.min(DMAX,Math.floor(bLeft()/5)*5),o={};
-  [[h-10,8],[h-5,25],[h,50],[h+5,12],[h+10,3]].forEach(([m,w])=>{if(m<5||m>DMAX)return;m=Math.min(m,cap);o[m]=(o[m]||0)+w;});
+  [[h-10,8],[h-5,25],[h,50],[h+5,12],[h+10,3]].forEach(([m,w])=>{if(m<5||m>25)return; /* 한 번 뽑기 최대 25분은 그대로 */m=Math.min(m,cap);o[m]=(o[m]||0)+w;});
   const sum=Object.values(o).reduce((a,b)=>a+b,0);return Object.keys(o).map(Number).sort((a,b)=>a-b).map(m=>[m,o[m]/sum]);}
 
 /* ---------- 망각곡선(간격 반복) ---------- */
